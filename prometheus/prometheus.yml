@@ -1,0 +1,39 @@
+# Prometheus configuration for IIR Project
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    monitor: 'iir-project-monitor'
+
+# Alertmanager configuration
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: []
+
+# Load rules once and periodically evaluate them
+rule_files:
+  # - "first.yml"
+  # - "second.yml"
+
+scrape_configs:
+  # Prometheus scraping itself
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # Docker containers (if using cAdvisor)
+  # - job_name: 'docker'
+  #   static_configs:
+  #     - targets: ['localhost:8080']
+
+  # PostgreSQL exporter (optional)
+  # - job_name: 'postgres'
+  #   static_configs:
+  #     - targets: ['localhost:9187']
+
+  # Node exporter (optional)
+  # - job_name: 'node'
+  #   static_configs:
+  #     - targets: ['localhost:9100']

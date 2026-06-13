@@ -1,0 +1,11 @@
+transaction_date,product_name,category,quantity,price_per_unit,total_amount,customer_id,region
+2026-06-01 08:30:00,Laptop Pro,Electronics,1,1299.99,1299.99,1001,North
+2026-06-01 09:15:00,USB Cable,Accessories,5,9.99,49.95,1002,South
+2026-06-01 10:45:00,Monitor 4K,Electronics,2,499.99,999.98,1003,West
+2026-06-02 11:20:00,Keyboard Mechanical,Accessories,3,149.99,449.97,1001,East
+2026-06-02 14:00:00,Mouse Wireless,Accessories,10,29.99,299.90,1004,North
+2026-06-03 08:00:00,Webcam HD,Electronics,4,79.99,319.96,1005,South
+2026-06-03 16:30:00,Headphones,Accessories,6,199.99,1199.94,1002,West
+2026-06-04 09:00:00,SSD 1TB,Storage,2,199.99,399.98,1003,North
+2026-06-04 13:45:00,GPU RTX,Electronics,1,799.99,799.99,1006,East
+2026-06-05 10:00:00,RAM 32GB,Components,8,99.99,799.92,1001,South
