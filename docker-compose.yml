@@ -47,6 +47,7 @@ services:
   airflow:
     image: apache/airflow:2.7.1-python3.11
     container_name: iir_airflow
+    user: "50000:50000"
     environment:
       AIRFLOW_HOME: /opt/airflow
       AIRFLOW__CORE__DAGS_FOLDER: /opt/airflow/dags
@@ -54,6 +55,7 @@ services:
       AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://iiruser:iir_secure_pass_2024@postgres:5432/iir_airflow
       AIRFLOW__WEBSERVER__EXPOSE_CONFIG: "true"
       AIRFLOW_CONN_POSTGRES_DEFAULT: postgresql://iiruser:iir_secure_pass_2024@postgres:5432/iir_datawarehouse
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
     ports:
       - "8080:8080"  # Airflow Web UI
     volumes:
@@ -67,7 +69,7 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    command: bash -c "airflow db migrate && airflow webserver & airflow scheduler"
+    command: bash -c "airflow db migrate && airflow webserver --port 8080 & airflow scheduler"
 
   # 4. VIZUALIZÁCIÓ - Apache Superset
   superset:
@@ -86,7 +88,7 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    command: bash -c "superset db upgrade && superset load_examples && superset run -h 0.0.0.0 -p 8088"
+    command: bash -c "superset db upgrade && superset run -h 0.0.0.0 -p 8088"
 
   # 5. MONITORING - Prometheus
   prometheus:
