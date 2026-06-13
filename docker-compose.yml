@@ -1,0 +1,133 @@
+version: '3.8'
+
+services:
+  # 1. ADATBÁZIS - PostgreSQL
+  postgres:
+    image: postgres:15-alpine
+    container_name: iir_postgres
+    environment:
+      POSTGRES_USER: iiruser
+      POSTGRES_PASSWORD: iir_secure_pass_2024
+      POSTGRES_DB: iir_datawarehouse
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - iir_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U iiruser"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # 2. ADATFELDOLGOZÓ - Apache Spark (Jupyter alapú)
+  spark:
+    image: jupyter/pyspark-notebook:latest
+    container_name: iir_spark
+    environment:
+      JUPYTER_ENABLE_LAB: "yes"
+      SPARK_LOCAL_IP: spark
+    ports:
+      - "8888:8888"  # Jupyter
+      - "4040:4040"  # Spark UI
+    volumes:
+      - ./spark/notebooks:/home/jovyan/work
+      - spark_data:/tmp/spark_data
+    networks:
+      - iir_network
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # 3. ETL ORCHESTRÁCIÓ - Apache Airflow
+  airflow:
+    image: apache/airflow:2.7.1-python3.11
+    container_name: iir_airflow
+    environment:
+      AIRFLOW_HOME: /opt/airflow
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/airflow/dags
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://iiruser:iir_secure_pass_2024@postgres:5432/iir_airflow
+      AIRFLOW__WEBSERVER__EXPOSE_CONFIG: "true"
+      AIRFLOW_CONN_POSTGRES_DEFAULT: postgresql://iiruser:iir_secure_pass_2024@postgres:5432/iir_datawarehouse
+    ports:
+      - "8080:8080"  # Airflow Web UI
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags
+      - ./airflow/logs:/opt/airflow/logs
+      - ./airflow/plugins:/opt/airflow/plugins
+      - ./demo-data:/opt/airflow/data
+    networks:
+      - iir_network
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: bash -c "airflow db migrate && airflow webserver & airflow scheduler"
+
+  # 4. VIZUALIZÁCIÓ - Apache Superset
+  superset:
+    image: apache/superset:3.0.1
+    container_name: iir_superset
+    environment:
+      SUPERSET_SECRET_KEY: "iir_secret_key_2024_secure"
+      SUPERSET_SQLALCHEMY_DATABASE_URI: postgresql://iiruser:iir_secure_pass_2024@postgres:5432/iir_datawarehouse
+    ports:
+      - "8501:8088"  # Superset Web UI
+    volumes:
+      - superset_data:/var/lib/superset
+    networks:
+      - iir_network
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: bash -c "superset db upgrade && superset load_examples && superset run -h 0.0.0.0 -p 8088"
+
+  # 5. MONITORING - Prometheus
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: iir_prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    networks:
+      - iir_network
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+    restart: unless-stopped
+
+  # 6. MONITORING UI - Grafana
+  grafana:
+    image: grafana/grafana:latest
+    container_name: iir_grafana
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_SECURITY_ADMIN_USER: admin
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+    networks:
+      - iir_network
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+
+volumes:
+  postgres_data:
+  spark_data:
+  superset_data:
+  prometheus_data:
+  grafana_data:
+
+networks:
+  iir_network:
+    driver: bridge
